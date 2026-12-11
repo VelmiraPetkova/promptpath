@@ -1,0 +1,5 @@
+promptpath
+Copyright 2026 Velmira Georgieva
+
+Includes Kubernetes manifests from Thalamus (https://github.com/thalamus-ai/provider-native),
+Copyright SAP SE, licensed under Apache-2.0.

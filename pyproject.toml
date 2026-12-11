@@ -1,0 +1,18 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "promptpath"
+version = "0.1.0"
+description = "See where your AI prompts go, then answer them with Thalamus on your own machine."
+readme = "README.md"
+license = "Apache-2.0"
+requires-python = ">=3.9"
+dependencies = []
+
+[project.scripts]
+promptpath = "promptpath.cli:main"
+
+[tool.setuptools.package-data]
+promptpath = ["manifests/*.yaml", "demo.html"]

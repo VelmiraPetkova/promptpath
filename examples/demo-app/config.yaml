@@ -1,0 +1,5 @@
+# Search service: embeddings via Azure OpenAI in an EU region
+embeddings:
+  endpoint: https://contoso-weu.openai.azure.com/
+  deployment: text-embedding-3-small
+  region: westeurope

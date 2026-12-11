@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Where does your prompt go?</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --paper: #eef1f4;
+    --sheet: #ffffff;
+    --ink: #14213d;
+    --muted: #5a6478;
+    --rule: #c9d1dc;
+    --marker: #ffe45c;
+    --abroad: #c8102e;
+    --home: #1c7c54;
+    --eu: #1f4fbf;
+    --sans: "Atkinson Hyperlegible", system-ui, -apple-system, "Segoe UI", sans-serif;
+    --mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 17px/1.55 var(--sans); }
+  main { max-width: 880px; margin: 0 auto; padding: 48px 24px 96px; }
+  h1 { font-size: 44px; line-height: 1.1; margin: 0 0 12px; letter-spacing: -0.01em; }
+  .lede { color: var(--muted); max-width: 60ch; margin: 0 0 40px; }
+  section.step { background: var(--sheet); border: 1px solid var(--rule); border-radius: 6px; padding: 28px 28px 24px; margin: 0 0 20px; }
+  section.step[hidden] { display: none; }
+  .step h2 { display: flex; gap: 14px; align-items: baseline; font-size: 22px; margin: 0 0 16px; }
+  .step h2 .n { flex: none; width: 30px; height: 30px; border-radius: 50%; border: 2px solid var(--ink); display: inline-grid; place-items: center; font-size: 15px; transform: translateY(-2px); }
+  .doc { font: 15px/1.65 var(--mono); white-space: pre-wrap; background: #f8f9fb; border: 1px solid var(--rule); border-radius: 4px; padding: 18px 20px; margin: 0; }
+  textarea.doc { width: 100%; min-height: 330px; resize: vertical; color: var(--ink); }
+  mark { background: var(--marker); color: inherit; padding: 1px 2px; border-radius: 2px; }
+  .found { margin: 12px 0 0; color: var(--muted); font-size: 15px; }
+  .found b { color: var(--ink); }
+  .linkbtn { background: none; border: 0; padding: 0; color: var(--eu); font: inherit; font-size: 15px; text-decoration: underline; cursor: pointer; }
+  label { display: block; font-weight: 700; margin: 0 0 8px; }
+  .ask { display: flex; gap: 12px; }
+  .ask input { flex: 1; font: inherit; padding: 12px 14px; border: 1.5px solid var(--ink); border-radius: 4px; background: #fff; color: var(--ink); }
+  button.primary { font: 700 16px var(--sans); padding: 12px 22px; border-radius: 4px; border: 0; background: var(--ink); color: #fff; cursor: pointer; }
+  button.primary.home { background: var(--home); }
+  button.secondary { font: 700 15px var(--sans); padding: 10px 18px; border-radius: 4px; border: 1.5px solid var(--abroad); background: #fff; color: var(--abroad); cursor: pointer; }
+  button:disabled { opacity: .55; cursor: progress; }
+  :focus-visible { outline: 3px solid var(--eu); outline-offset: 2px; }
+
+  /* the route: the one bold element */
+  .route { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 0; margin: 4px 0 22px; }
+  .end { border: 2px solid var(--ink); border-radius: 6px; padding: 10px 14px; background: #fff; min-width: 150px; }
+  .end strong { display: block; font-size: 17px; }
+  .end span { display: block; color: var(--muted); font-size: 14px; }
+  .line { position: relative; height: 4px; margin: 0 -1px; }
+  .line::after { content: ""; position: absolute; right: -2px; top: -6px; border: 8px solid transparent; border-left: 12px solid currentColor; border-right: 0; }
+  .abroad .line { background: repeating-linear-gradient(90deg, var(--abroad) 0 14px, transparent 14px 22px); color: var(--abroad); }
+  .abroad .far { border-color: var(--abroad); }
+  .abroad .far strong { color: var(--abroad); }
+  .home .line { background: var(--home); color: var(--home); }
+  .home .far { border-color: var(--home); }
+  .home .far strong { color: var(--home); }
+  .border { position: absolute; left: 50%; top: -34px; transform: translateX(-50%); font-size: 13px; color: var(--abroad); white-space: nowrap; background: #fff; padding: 0 6px; }
+  .border::after { content: ""; position: absolute; left: 50%; top: 22px; width: 2px; height: 28px; background: var(--abroad); }
+  .stays { position: absolute; left: 50%; top: -30px; transform: translateX(-50%); font-size: 13px; color: var(--home); white-space: nowrap; }
+
+  .facts { display: grid; grid-template-columns: 180px 1fr; gap: 6px 16px; margin: 0 0 18px; font-size: 16px; }
+  .facts dt { color: var(--muted); }
+  .facts dd { margin: 0; }
+  details { margin: 0 0 18px; }
+  summary { cursor: pointer; font-weight: 700; }
+  pre.payload { font: 13px/1.55 var(--mono); white-space: pre-wrap; word-break: break-word; background: #f8f9fb; border: 1px solid var(--rule); border-radius: 4px; padding: 14px 16px; margin: 10px 0 0; max-height: 320px; overflow: auto; }
+  .answer { border-left: 4px solid var(--ink); padding: 6px 0 6px 16px; margin: 0 0 18px; }
+  .answer.home { border-color: var(--home); }
+  .answer p { margin: 0; font-size: 18px; }
+  .answer small { color: var(--muted); }
+  .note { color: var(--muted); font-size: 15px; margin: 0 0 18px; }
+  .err { color: var(--abroad); font-weight: 700; }
+  .pods { font: 13px/1.6 var(--mono); color: var(--muted); margin: 4px 0 0; padding: 0; list-style: none; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 16px; }
+  th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--rule); vertical-align: top; }
+  th { font-weight: 700; }
+  td.bad { color: var(--abroad); }
+  td.good { color: var(--home); font-weight: 700; }
+  .foot { color: var(--muted); font-size: 14px; margin-top: 32px; }
+
+  @media (max-width: 640px) {
+    h1 { font-size: 32px; }
+    .ask { flex-direction: column; }
+    .route { grid-template-columns: 1fr; gap: 40px; }
+    .line { height: 36px; width: 4px; margin: 0 auto; }
+    .line::after { display: none; }
+    .facts { grid-template-columns: 1fr; }
+    section.step { padding: 20px 16px; }
+    table { font-size: 14px; }
+    th, td { padding: 8px 6px; }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    section.step.reveal { animation: in .35s ease-out; }
+    @keyframes in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+  }
+</style>
+</head>
+<body>
+<main>
+  <h1>Where does your prompt go?</h1>
+  <p class="lede">An AI feature sends more than your question. It sends the text your app puts around it. Ask one question below, see where it travels, then run it again with Thalamus on your own machine.</p>
+
+  <section class="step" aria-labelledby="s1">
+    <h2 id="s1"><span class="n">1</span>The text your app works with</h2>
+    <pre class="doc" id="doc"></pre>
+    <textarea class="doc" id="docEdit" hidden aria-label="Text your app works with"></textarea>
+    <p class="found"><span id="found"></span> <button class="linkbtn" id="editBtn">Use your own text</button></p>
+  </section>
+
+  <section class="step" aria-labelledby="s2">
+    <h2 id="s2"><span class="n">2</span>Ask a question about it</h2>
+    <label for="q">Your question</label>
+    <div class="ask">
+      <input id="q" type="text">
+      <button class="primary" id="askBtn">Ask</button>
+    </div>
+  </section>
+
+  <section class="step" id="without" hidden aria-labelledby="s3">
+    <h2 id="s3"><span class="n">3</span>Without Thalamus</h2>
+    <div class="route abroad">
+      <div class="end"><strong>Your laptop</strong><span>your app</span></div>
+      <div class="line"><span class="border">leaves the EU</span></div>
+      <div class="end far"><strong>api.openai.com</strong><span>OpenAI, United States</span></div>
+    </div>
+    <dl class="facts">
+      <dt>Who processes it</dt><dd>OpenAI, a US company</dd>
+      <dt>Law that applies</dt><dd>US law, including the CLOUD Act, wherever the servers are</dd>
+      <dt>Personal data sent</dt><dd id="wPii"></dd>
+    </dl>
+    <details><summary>The exact request your app sends</summary><pre class="payload" id="wPayload"></pre></details>
+    <div id="wAnswer"></div>
+    <button class="primary home" id="thalamusBtn">Switch on Thalamus</button>
+  </section>
+
+  <section class="step" id="with" hidden aria-labelledby="s4">
+    <h2 id="s4"><span class="n">4</span>With Thalamus</h2>
+    <div class="route home">
+      <div class="end"><strong>Your laptop</strong><span>the same app</span></div>
+      <div class="line"><span class="stays">stays on this machine</span></div>
+      <div class="end far"><strong>Thalamus</strong><span id="tModel">local model</span></div>
+    </div>
+    <dl class="facts">
+      <dt>Who processes it</dt><dd>Thalamus, running in the kind cluster on your laptop</dd>
+      <dt>Law that applies</dt><dd>The same as for the rest of your data</dd>
+      <dt>What Thalamus runs</dt><dd id="tStatus"></dd>
+      <dt>What changed in the app</dt><dd>One setting: <code>OPENAI_BASE_URL</code> points to <span id="tUrl"></span></dd>
+    </dl>
+    <div id="tAnswer"></div>
+  </section>
+
+  <section class="step" id="diff" hidden aria-labelledby="s5">
+    <h2 id="s5"><span class="n">5</span>What Thalamus changed</h2>
+    <table>
+      <thead><tr><th scope="col"></th><th scope="col">Without Thalamus</th><th scope="col">With Thalamus</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">The request goes to</th><td class="bad">api.openai.com</td><td class="good">localhost</td></tr>
+        <tr><th scope="row">Processed by</th><td class="bad">OpenAI, United States</td><td class="good">Thalamus on your machine</td></tr>
+        <tr><th scope="row">Personal data leaving your machine</th><td class="bad" id="dPii"></td><td class="good">none</td></tr>
+        <tr><th scope="row">Code you had to change</th><td>–</td><td>none, one environment variable</td></tr>
+        <tr><th scope="row">Answer quality</th><td>large hosted model</td><td>small demo model (SmolLM2-135M on CPU); Thalamus serves larger models on GPUs</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <p class="foot">promptpath runs only on your machine. The text and question above never leave it unless you choose to send them to OpenAI with your own API key. Not legal advice.</p>
+</main>
+
+<script>
+const SAMPLE = __SAMPLE__;
+const QUESTION = __QUESTION__;
+const $ = (id) => document.getElementById(id);
+let text = SAMPLE, lastPii = [];
+
+const esc = (s) => s.replace(/[&<>"]/g, (ch) => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[ch]));
+function highlight(src, spans) {
+  let out = "", at = 0;
+  for (const s of spans) {
+    out += esc(src.slice(at, s.start)) + `<mark title="${esc(s.kind)}">${esc(src.slice(s.start, s.end))}</mark>`;
+    at = s.end;
+  }
+  return out + esc(src.slice(at));
+}
+function distinct(spans) { return new Set(spans.map((s) => text.slice(s.start, s.end))).size; }
+function kinds(spans) { return [...new Set(spans.map((s) => s.kind))]; }
+function kindsText(spans) {
+  const k = kinds(spans);
+  if (!k.length) return "none detected";
+  return k.length === 1 ? k[0] : k.slice(0, -1).join(", ") + " and " + k.at(-1);
+}
+async function api(path, body) {
+  const r = await fetch(path, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)});
+  return r.json();
+}
+function reveal(el) { el.hidden = false; el.classList.add("reveal"); el.scrollIntoView({behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start"}); }
+
+async function renderDoc() {
+  const {pii} = await api("/api/pii", {text});
+  lastPii = pii;
+  $("doc").innerHTML = highlight(text, pii);
+  $("found").innerHTML = pii.length ? `Marked in yellow: <b>${esc(kindsText(pii))}</b>.` : "No personal data detected.";
+}
+
+$("editBtn").onclick = () => {
+  const editing = !$("docEdit").hidden;
+  if (editing) {
+    text = $("docEdit").value || SAMPLE;
+    $("docEdit").hidden = true; $("doc").hidden = false; $("editBtn").textContent = "Use your own text";
+    renderDoc();
+  } else {
+    $("docEdit").value = text; $("docEdit").hidden = false; $("doc").hidden = true;
+    $("editBtn").textContent = "Done editing"; $("docEdit").focus();
+  }
+};
+
+$("q").value = QUESTION;
+$("q").addEventListener("keydown", (e) => { if (e.key === "Enter") $("askBtn").click(); });
+
+function payloadHtml(p) {
+  const json = JSON.stringify(p, null, 2);
+  let html = esc(json);
+  // highlight personal data inside the JSON the same way as in the text
+  for (const s of lastPii) {
+    const val = esc(JSON.stringify(text.slice(s.start, s.end)).slice(1, -1));
+    html = html.split(val).join(`<mark>${val}</mark>`);
+  }
+  return html;
+}
+
+$("askBtn").onclick = async () => {
+  if (!$("docEdit").hidden) $("editBtn").click();
+  $("askBtn").disabled = true;
+  $("with").hidden = true; $("diff").hidden = true;
+  const question = $("q").value.trim() || QUESTION;
+  const r = await api("/api/without", {text, question, send: false});
+  $("wPii").innerHTML = r.pii.length ? `<b>${distinct(r.pii)} items</b>: ${esc(kindsText(r.pii))}` : "none detected";
+  $("dPii").textContent = r.pii.length ? `${distinct(r.pii)} items: ${kindsText(r.pii)}` : "none detected";
+  $("wPayload").innerHTML = payloadHtml(r.payload);
+  $("wAnswer").innerHTML = r.hasKey
+    ? `<p class="note">You have an OpenAI API key on this machine. Nothing has been sent yet.</p>
+       <p><button class="secondary" id="sendBtn">Send it to OpenAI for real</button></p>`
+    : `<p class="note">Not sent: there is no OpenAI API key on this machine, so nothing left your laptop. But this is exactly the request your app would send, personal data included.</p>`;
+  if (r.hasKey) $("sendBtn").onclick = async () => {
+    $("sendBtn").disabled = true;
+    const s = await api("/api/without", {text, question, send: true});
+    $("wAnswer").innerHTML = s.sent
+      ? `<div class="answer"><p>${esc(s.answer)}</p><small>${s.seconds}s, answered by OpenAI in the United States</small></div>`
+      : `<p class="err">OpenAI did not answer: ${esc(s.error || "unknown error")}</p>`;
+  };
+  $("askBtn").disabled = false;
+  reveal($("without"));
+};
+
+$("thalamusBtn").onclick = async () => {
+  $("thalamusBtn").disabled = true;
+  $("thalamusBtn").textContent = "Asking Thalamus…";
+  const question = $("q").value.trim() || QUESTION;
+  const r = await api("/api/with", {text, question});
+  $("thalamusBtn").disabled = false;
+  $("thalamusBtn").textContent = "Switch on Thalamus";
+  if (r.thalamus) {
+    const t = r.thalamus;
+    $("tModel").textContent = t.modelId;
+    $("tStatus").innerHTML = `Model <code>${esc(t.model)}</code> (${esc(t.phase)}) behind <code>${esc(t.gateway)}</code>, Thalamus ${esc(t.chart)}` +
+      (t.pods.length ? `<ul class="pods">${t.pods.map((p) => `<li>${esc(p.name)}  ${esc(p.phase)}</li>`).join("")}</ul>` : "");
+    $("tUrl").textContent = r.url.replace("/chat/completions", "");
+  }
+  $("tAnswer").innerHTML = r.answer
+    ? `<div class="answer home"><p>${esc(r.answer)}</p><small>${r.seconds}s, answered by Thalamus on this machine. The personal data never left it.</small></div>`
+    : `<p class="err">${esc(r.error || "No answer.")}</p>`;
+  reveal($("with"));
+  if (r.answer) $("diff").hidden = false;
+};
+
+renderDoc();
+</script>
+</body>
+</html>
