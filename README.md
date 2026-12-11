@@ -92,9 +92,4 @@ clusters are not touched.
   CLOUD Act), not a compliance assessment.
 - Thalamus is pre-1.0; this tool pins v0.2.0.
 
-## Credits
 
-The Kubernetes manifests in `src/promptpath/manifests/` are taken from
-[Thalamus v0.2.0](https://github.com/thalamus-ai/provider-native) (Apache-2.0, © SAP SE).
-
-License: Apache-2.0
